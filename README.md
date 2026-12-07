@@ -113,7 +113,7 @@ home directory:
 uvx --from git+https://github.com/mattfeng/utils setup-devcontainer-configs
 ```
 
-An interactive selector lists the config files and discovered slash commands
+An interactive selector lists the config files, discovered slash commands, and skills
 with their status. New files, missing managed blocks, and blocks with an
 available template update are
 selected by default; up-to-date files are left unselected. Toggle individual
@@ -146,13 +146,22 @@ Templates use Oh My Pi's
 [Markdown command format](https://github.com/can1357/oh-my-pi/blob/main/docs/slash-command-internals.md),
 including description frontmatter and `$ARGUMENTS` substitution.
 
+Skills are discovered from `SKILL.md` files one directory below
+`src/uvx_utils/templates/devcontainer/skills/` and listed alphabetically.
+Setup bundles Jane Street's
+[Socratic Tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
+and installs it at `~/.omp/agent/skills/socratic-tutor/SKILL.md`, including its
+MIT license notice. The skill is bundled with the utility, so setup does not
+fetch it at runtime. Restart Oh My Pi after installation and invoke it with
+`/skill:socratic-tutor`, or explicitly ask to be taught or quizzed on a topic.
+
 Each file uses a clearly marked `mattfeng-utils devcontainer config` block.
 Existing content outside that block is preserved, so any file can contain
 additional personal configuration. If a file has incomplete or duplicate
 markers, the command stops without changing any file.
 
-For slash commands, YAML frontmatter stays at the start of each file and is
-included in the merge baseline. An existing command without a managed block
+For slash commands and skills, YAML frontmatter stays at the start of each file and is
+included in the merge baseline. An existing command or skill without a managed block
 requires conflict review unless it exactly matches the bundled template.
 
 Each block also includes guidance comments and a versioned, base64-encoded copy
@@ -189,6 +198,7 @@ uvx --from git+https://github.com/mattfeng/utils \
 Use `--vim-config`, `--omp-config`, `--omp-keybindings`, or `--omp-system-prompt`
 to choose different destinations.
 Use `--omp-commands-dir` to choose the slash commands directory.
+Use `--omp-skills-dir` to choose the skills directory.
 
 ## Set up Docker Compose backend services
 

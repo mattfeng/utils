@@ -20,6 +20,7 @@ DEFAULT_OMP_CONFIG = Path("~/.omp/agent/config.yml")
 DEFAULT_OMP_KEYBINDINGS = Path("~/.omp/agent/keybindings.yml")
 DEFAULT_OMP_SYSTEM_PROMPT = Path("~/.omp/agent/SYSTEM.md")
 DEFAULT_OMP_COMMANDS_DIR = Path("~/.omp/agent/commands")
+DEFAULT_OMP_SKILLS_DIR = Path("~/.omp/agent/skills")
 MARKER_TEXT = "mattfeng-utils devcontainer config"
 BASELINE_LABEL = "generated baseline v1 (base64): "
 BLOCK_GUIDANCE = (
@@ -107,6 +108,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--omp-skills-dir",
+        type=Path,
+        default=DEFAULT_OMP_SKILLS_DIR,
+        help=(
+            "Oh My Pi skills directory. "
+            f"Defaults to {DEFAULT_OMP_SKILLS_DIR}."
+        ),
+    )
+    parser.add_argument(
         "--all",
         action="store_true",
         help="Select all config files without opening the interactive selector.",
@@ -161,6 +171,21 @@ def setup_devcontainer_configs(args: argparse.Namespace) -> int:
             for template in sorted(command_templates.iterdir(), key=lambda item: item.name)
             if template.is_file() and template.name.endswith(".md")
         )
+    skill_templates = templates / "skills"
+    if skill_templates.is_dir():
+        skills_dir = args.omp_skills_dir.expanduser()
+        for skill in sorted(skill_templates.iterdir(), key=lambda item: item.name):
+            template = skill / "SKILL.md"
+            if skill.is_dir() and template.is_file():
+                configs.append(
+                    ConfigFile(
+                        f"Oh My Pi {skill.name} skill",
+                        skills_dir / skill.name / "SKILL.md",
+                        template.read_text(encoding="utf-8"),
+                        "<!--",
+                        markdown_frontmatter=True,
+                    )
+                )
     ensure_distinct_destinations(configs)
     rendered = [render_config(config) for config in configs]
     selected = rendered if args.all else run_config_tui(rendered)
@@ -214,7 +239,7 @@ def split_frontmatter(content: str) -> tuple[str, str]:
     for index in range(1, len(lines)):
         if lines[index].rstrip("\r\n") == "---":
             return "".join(lines[:index + 1]), "".join(lines[index + 1:])
-    raise SetupError("Markdown command has unclosed frontmatter")
+    raise SetupError("Markdown command or skill has unclosed frontmatter")
 
 
 def managed_block(
@@ -249,7 +274,7 @@ def render_config(config: ConfigFile) -> RenderedConfig:
         parts = split_managed_block(existing, config)
         if parts is None:
             if config.markdown_frontmatter:
-                # Appending a prompt would execute both commands' instructions.
+                # Appending a prompt would execute both sets of instructions.
                 if existing != template_content(config):
                     return RenderedConfig(
                         config, existing, True, "conflict: review required", True,
