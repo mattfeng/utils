@@ -21,6 +21,7 @@ DEFAULT_OMP_KEYBINDINGS = Path("~/.omp/agent/keybindings.yml")
 DEFAULT_OMP_SYSTEM_PROMPT = Path("~/.omp/agent/SYSTEM.md")
 DEFAULT_OMP_COMMANDS_DIR = Path("~/.omp/agent/commands")
 DEFAULT_OMP_SKILLS_DIR = Path("~/.omp/agent/skills")
+DEFAULT_OMP_EXTENSIONS_DIR = Path("~/.omp/agent/extensions")
 MARKER_TEXT = "mattfeng-utils devcontainer config"
 BASELINE_LABEL = "generated baseline v1 (base64): "
 BLOCK_GUIDANCE = (
@@ -36,6 +37,7 @@ class ConfigFile:
     content: str
     comment_prefix: str
     markdown_frontmatter: bool = False
+    review_unmanaged_content: bool = False
 
     @property
     def begin_marker(self) -> str:
@@ -117,6 +119,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--omp-extensions-dir",
+        type=Path,
+        default=DEFAULT_OMP_EXTENSIONS_DIR,
+        help=(
+            "Oh My Pi extensions directory. "
+            f"Defaults to {DEFAULT_OMP_EXTENSIONS_DIR}."
+        ),
+    )
+    parser.add_argument(
         "--all",
         action="store_true",
         help="Select all config files without opening the interactive selector.",
@@ -186,6 +197,23 @@ def setup_devcontainer_configs(args: argparse.Namespace) -> int:
                         markdown_frontmatter=True,
                     )
                 )
+    extension_templates = templates / "extensions"
+    if extension_templates.is_dir():
+        extensions_dir = args.omp_extensions_dir.expanduser()
+        configs.extend(
+            ConfigFile(
+                f"Oh My Pi {template.name[:-3]} extension",
+                extensions_dir / template.name,
+                template.read_text(encoding="utf-8"),
+                "// <--",
+                review_unmanaged_content=True,
+            )
+            for template in sorted(extension_templates.iterdir(), key=lambda item: item.name)
+            if (
+                template.is_file() and template.name.endswith(".ts")
+                and not template.name.endswith(".d.ts")
+            )
+        )
     ensure_distinct_destinations(configs)
     rendered = [render_config(config) for config in configs]
     selected = rendered if args.all else run_config_tui(rendered)
@@ -273,8 +301,8 @@ def render_config(config: ConfigFile) -> RenderedConfig:
     else:
         parts = split_managed_block(existing, config)
         if parts is None:
-            if config.markdown_frontmatter:
-                # Appending a prompt would execute both sets of instructions.
+            if config.markdown_frontmatter or config.review_unmanaged_content:
+                # Prompts and extensions must not be appended to unmanaged content.
                 if existing != template_content(config):
                     return RenderedConfig(
                         config, existing, True, "conflict: review required", True,

@@ -113,10 +113,10 @@ home directory:
 uvx --from git+https://github.com/mattfeng/utils setup-devcontainer-configs
 ```
 
-An interactive selector lists the config files, discovered slash commands, and skills
-with their status. New files, missing managed blocks, and blocks with an
-available template update are
-selected by default; up-to-date files are left unselected. Toggle individual
+An interactive selector lists the config files, discovered slash commands, skills,
+and extensions with their status. New files, missing managed blocks, and blocks
+with an available template update are selected by default; up-to-date files are
+left unselected. Toggle individual
 files with Space, then press Enter to apply the selection. Re-running the
 command merges each installed block with the template bundled in the current
 utility version and labels pending changes as `update available`. Edits you have
@@ -155,6 +155,17 @@ MIT license notice. The skill is bundled with the utility, so setup does not
 fetch it at runtime. Restart Oh My Pi after installation and invoke it with
 `/skill:socratic-tutor`, or explicitly ask to be taught or quizzed on a topic.
 
+Extensions are discovered from TypeScript files directly inside
+`src/uvx_utils/templates/devcontainer/extensions/` and listed alphabetically;
+declaration files (`.d.ts`) are excluded. Each is installed with the same filename
+under `~/.omp/agent/extensions/`, Oh My Pi's
+[user extension directory](https://github.com/can1357/oh-my-pi/blob/main/docs/extension-loading.md).
+The bundled `swap-steer-queue.ts` makes Enter queue a follow-up and Ctrl+Enter
+steer while the agent is working. Idle submissions, commands, file references,
+attachment drafts, and approval dialogs retain their native behavior. It requires
+a recent Oh My Pi with composer hooks and warns once if those hooks are missing.
+Restart Oh My Pi after installation to load the extension.
+
 Each file uses a clearly marked `mattfeng-utils devcontainer config` block.
 Existing content outside that block is preserved, so any file can contain
 additional personal configuration. If a file has incomplete or duplicate
@@ -163,6 +174,9 @@ markers, the command stops without changing any file.
 For slash commands and skills, YAML frontmatter stays at the start of each file and is
 included in the merge baseline. An existing command or skill without a managed block
 requires conflict review unless it exactly matches the bundled template.
+Existing extensions without a managed block require the same review rather than
+having a second implementation appended. Extension markers and baseline metadata
+use TypeScript line comments.
 
 Each block also includes guidance comments and a versioned, base64-encoded copy
 of the last generated defaults. Keep these comments intact and commit them with
@@ -199,6 +213,7 @@ Use `--vim-config`, `--omp-config`, `--omp-keybindings`, or `--omp-system-prompt
 to choose different destinations.
 Use `--omp-commands-dir` to choose the slash commands directory.
 Use `--omp-skills-dir` to choose the skills directory.
+Use `--omp-extensions-dir` to choose the extensions directory.
 
 ## Set up Docker Compose backend services
 
