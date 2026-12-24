@@ -1,5 +1,5 @@
 {
-  "name": "Claude Code/Codex Sandbox",
+  "name": "Claude Code/Codex/Pi/Oh My Pi Sandbox",
   "build": {
     "dockerfile": "Dockerfile",
     "context": ".",
@@ -7,6 +7,10 @@
       "TZ": "${localEnv:TZ:America/New_York}",
       "CLAUDE_CODE_VERSION": "latest",
       "CODEX_CLI_VERSION": "latest",
+      "PI_CODING_AGENT_VERSION": "latest",
+      "OH_MY_PI_VERSION": "latest",
+      "BUN_VERSION": "1.4.4",
+      "YARN_MODERN_VERSION": "4",
       "GIT_DELTA_VERSION": "0.18.2",
       "ZSH_IN_DOCKER_VERSION": "1.2.0"
     }
@@ -55,19 +59,22 @@
     "source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
     "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume",
     "source=codex-config-${devcontainerId},target=/home/node/.codex,type=volume",
-    "target=/workspace/.jj,type=volume,volume-nocopy",
-    "target=/workspace/.git,type=volume,volume-nocopy",
-    "source=${localWorkspaceFolder}/.devcontainer,target=/workspace/.devcontainer,type=bind,readonly"
+    "source=pi-config-${devcontainerId},target=/home/node/.pi,type=volume",
+    "source=oh-my-pi-config-${devcontainerId},target=/home/node/.omp,type=volume",
+    "target=/workspace/${localWorkspaceFolderBasename}/.jj,type=volume,volume-nocopy",
+    "target=/workspace/${localWorkspaceFolderBasename}/.git,type=volume,volume-nocopy",
+    "source=${localWorkspaceFolder}/.devcontainer,target=/workspace/${localWorkspaceFolderBasename}/.devcontainer,type=bind,readonly"
   ],
   "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}",
     "NODE_OPTIONS": "--max-old-space-size=4096",
     "CLAUDE_CONFIG_DIR": "/home/node/.claude",
     "CODEX_HOME": "/home/node/.codex",
     "POWERLEVEL9K_DISABLE_GITSTATUS": "true",
     "DEVCONTAINER_HOST_PORTS": ""
   },
-  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
-  "workspaceFolder": "/workspace",
-  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace/${localWorkspaceFolderBasename},type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace/${localWorkspaceFolderBasename}",
+  "postStartCommand": "sudo DEVCONTAINER_HOST_PORTS=\"${DEVCONTAINER_HOST_PORTS:-}\" /usr/local/bin/init-firewall.sh",
   "waitFor": "postStartCommand"
 }

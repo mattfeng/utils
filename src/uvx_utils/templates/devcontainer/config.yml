@@ -42,8 +42,13 @@ providers:
     - public
   webSearchOrder:
     - codex
+update:
+  auto: false
 startup:
   checkUpdate: false
+  setupWizard: false
+recap:
+  enabled: false
 dev:
   autoqa: false
   autoqaConsent: denied
