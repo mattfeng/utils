@@ -49,6 +49,8 @@ startup:
   setupWizard: false
 recap:
   enabled: false
+codexResets:
+  autoRedeemWeekly: "no"
 dev:
   autoqa: false
   autoqaConsent: denied
